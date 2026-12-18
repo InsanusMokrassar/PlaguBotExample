@@ -8,6 +8,7 @@
 - Update TelegramBotAPI: `37.1.0` -> `38.1.0`.
 - Update PlaguBot: `14.0.0` -> `15.0.0`.
 - Update PlaguBotPlugins: `0.29.0` -> `0.30.0`.
+- Publish the Docker `latest` tag only from `master`.
 
 ## 0.6.0
 

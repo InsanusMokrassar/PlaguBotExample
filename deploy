@@ -16,11 +16,15 @@ function assert_success() {
 app=adminbot
 version="`grep ./gradle.properties -e "^version=" | sed -e "s/version=\(.*\)/\1/"`"
 server=insanusmokrassar
+publish_ref="${GITHUB_REF:-$(git symbolic-ref --quiet HEAD 2>/dev/null || true)}"
 
 assert_success ./gradlew build
 # scp ./build/distributions/AutoPostTestTelegramBot-1.0.0.zip ./config.json developer@insanusmokrassar.dev:/tmp/
 assert_success sudo docker build -t $app:"$version" .
 assert_success sudo docker tag $app:"$version" $server/$app:$version
-assert_success sudo docker tag $app:"$version" $server/$app:latest
 assert_success sudo docker push $server/$app:$version
-assert_success sudo docker push $server/$app:latest
+
+if [[ "$publish_ref" == "refs/heads/master" ]]; then
+    assert_success sudo docker tag "$app:$version" "$server/$app:latest"
+    assert_success sudo docker push "$server/$app:latest"
+fi
