@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.7.0
+
 ## 0.6.0
 
 - Update Kotlin plugins and standard library: `2.3.21` -> `2.4.21`.
