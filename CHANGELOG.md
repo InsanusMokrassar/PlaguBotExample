@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0
+
+- Update Kotlin plugins and standard library: `2.4.21` -> `2.5.0`.
+- Update Kotlin Serialization CBOR: `1.11.0` -> `1.13.0`.
+- Update MicroUtils: `0.32.0` -> `0.33.2`.
+- Update TelegramBotAPI: `37.1.0` -> `38.1.0`.
+- Update PlaguBot: `14.0.0` -> `15.0.0`.
+- Update PlaguBotPlugins: `0.29.0` -> `0.30.0`.
+- Publish the Docker `latest` tag only from `master`.
+
 ## 0.6.0
 
 - Update Kotlin plugins and standard library: `2.3.21` -> `2.4.21`.

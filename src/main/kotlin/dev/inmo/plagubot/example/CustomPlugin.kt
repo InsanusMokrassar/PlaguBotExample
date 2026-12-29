@@ -57,6 +57,13 @@ class CustomPlugin : Plugin, KoinComponent {
         }
     }
 
+    /**
+     * Applies the configured startup actions and registers this plugin's bot handlers.
+     * Sends diagnostic profile request failures to the plugin logger and continues setup.
+     *
+     * @param koin Container used to resolve the inline settings dependencies.
+     * @throws CancellationException if setup is cancelled.
+     */
     override suspend fun BehaviourContext.setupBotPlugin(koin: Koin) {
         if (flushUpdates) {
             log.i("Start flush updates")
@@ -85,7 +92,19 @@ class CustomPlugin : Plugin, KoinComponent {
             }
             currentDefaultSafelyExceptionHandler(it)
         }
-        println(getMe())
+
+        runCatchingLogging(
+            errorMessageBuilder = {
+                "Unable to get bot information"
+            },
+            logger = log,
+        ) {
+            println(getMe())
+        }.onFailure {
+            if (it is CancellationException) {
+                throw it
+            }
+        }
 
         onChatMemberUpdated {
             if (it.newChatMemberState is KickedChatMember) {
