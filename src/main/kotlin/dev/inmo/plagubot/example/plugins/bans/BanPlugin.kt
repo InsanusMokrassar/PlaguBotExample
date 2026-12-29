@@ -198,6 +198,7 @@ class BanPlugin : Plugin {
 
     /**
      * Installs group command handlers using the repositories and administrator cache from [koin].
+     * Administrators can switch moderation on or off for everyone, even when commands are disabled.
      * Members can alert administrators. Administrator warnings count toward the ban threshold.
      */
     override suspend fun BehaviourContext.setupBotPlugin(koin: Koin) {
@@ -240,6 +241,32 @@ class BanPlugin : Plugin {
                 null
             } else {
                 chatSettings
+            }
+        }
+
+        listOf(
+            enableCommand to WorkMode.Enabled,
+            disableCommand to WorkMode.Disabled,
+        ).forEach { (command, mode) ->
+            onCommand(command = command) { message ->
+                if (message is GroupContentMessage<TextContent>) {
+                    message.doAfterVerification(adminsCacheAPI = adminsApi) {
+                        val chatId = message.chat.id
+                        val settings = chatsSettings.get(k = chatId) ?: ChatSettings()
+                        chatsSettings.set(
+                            k = chatId,
+                            v = settings.copy(workMode = mode),
+                        )
+                        reply(
+                            to = message,
+                            text = if (mode == WorkMode.Enabled) {
+                                "Ban plugin is enabled for everyone in this chat"
+                            } else {
+                                "Ban plugin is disabled in this chat"
+                            },
+                        )
+                    }
+                }
             }
         }
 
@@ -428,7 +455,7 @@ class BanPlugin : Plugin {
                         to = commandMessage,
                         entities = listOf(
                             regularTextSource(text = "Usage: "),
-                            codeTextSource(code = "/setChatWarningsCountCommand 3"),
+                            codeTextSource(code = "/$setChatWarningsCountCommand 3"),
                             regularTextSource(text = " (or any other number more than 0)"),
                         ),
                     )

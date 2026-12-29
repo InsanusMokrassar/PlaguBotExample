@@ -2,7 +2,7 @@ package dev.inmo.plagubot.example.plugins.welcome.model
 
 import dev.inmo.micro_utils.coroutines.runCatchingLogging
 import dev.inmo.tgbotapi.bot.TelegramBot
-import dev.inmo.tgbotapi.bot.exceptions.RequestException
+import dev.inmo.tgbotapi.bot.exceptions.BotException
 import dev.inmo.tgbotapi.extensions.api.forwardMessage
 import dev.inmo.tgbotapi.extensions.api.send.copyMessage
 import dev.inmo.tgbotapi.extensions.utils.accessibleMessageOrNull
@@ -32,7 +32,8 @@ internal data class ChatSettings(
 
 /**
  * Copies the saved message to [targetChatId]. If [replyTo] is unavailable, Telegram may send
- * the welcome without a reply. [recacheChatId] is the optional forwarding destination for retries.
+ * the welcome without a reply. If Telegram cannot find the source to copy and [recacheChatId]
+ * is configured, forwards the original there and retries once using the forwarded message.
  *
  * @return The new message ID, or null if copying failed and the failure was logged.
  */
@@ -42,41 +43,41 @@ internal suspend fun ChatSettings.sendWelcome(
     targetChatId: IdChatIdentifier = this.targetChatId,
     replyTo: MessageId? = null
 ): MessageId? {
+    val replyParameters = replyTo?.let {
+        ReplyParameters(
+            chatIdentifier = targetChatId,
+            messageId = it,
+            allowSendingWithoutReply = true,
+        )
+    }
+
     return runCatchingLogging {
         bot.copyMessage(
             fromChatId = sourceChatId,
             messageId = sourceMessageId,
             toChatId = targetChatId,
-            replyParameters = replyTo?.let {
-                ReplyParameters(
-                    chatIdentifier = targetChatId,
-                    messageId = it,
-                    allowSendingWithoutReply = true,
-                )
-            },
+            replyParameters = replyParameters,
         )
-    }.onFailure {
-        recacheChatId?.let {
-            if (it is RequestException && it.plainAnswer.contains(other = "message to copy not found")) {
-                return runCatchingLogging {
-                    val forwarded = bot.forwardMessage(
-                        fromChatId = sourceChatId,
-                        messageId = sourceMessageId,
-                        toChatId = recacheChatId,
-                    )
-                    bot.copyMessage(
-                        toChatId = targetChatId,
-                        message = forwarded.accessibleMessageOrNull() ?: error(message = "Message is expected to be accessible"),
-                        replyParameters = replyTo?.let {
-                            ReplyParameters(
-                                chatIdentifier = targetChatId,
-                                messageId = it,
-                                allowSendingWithoutReply = true,
-                            )
-                        },
-                    )
-                }.getOrNull()
-            }
+    }.getOrElse { failure ->
+        if (recacheChatId == null || failure !is BotException) {
+            return null
         }
-    }.getOrNull()
+        val description = failure.response?.description ?: failure.plainAnswer
+        if (description?.contains(other = "message to copy not found") != true) {
+            return null
+        }
+
+        runCatchingLogging {
+            val forwarded = bot.forwardMessage(
+                fromChatId = sourceChatId,
+                messageId = sourceMessageId,
+                toChatId = recacheChatId,
+            )
+            bot.copyMessage(
+                toChatId = targetChatId,
+                message = forwarded.accessibleMessageOrNull() ?: error(message = "Message is expected to be accessible"),
+                replyParameters = replyParameters,
+            )
+        }.getOrNull()
+    }
 }

@@ -42,6 +42,7 @@ dependencies {
     implementation "dev.inmo:tgbotapi:$tgbotapi_version"
 
     testImplementation "org.jetbrains.kotlin:kotlin-test-junit:$kotlin_version"
+    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test"
 }
 
 application {

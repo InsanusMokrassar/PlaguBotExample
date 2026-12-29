@@ -226,7 +226,7 @@ class WelcomePlugin : Plugin {
         }
     }
 
-    /** Handles group `/welcome` commands and replies to join events with the saved message, if any. */
+    /** Starts private setup from a group `/welcome` command and copies the saved greeting on joins. */
     override suspend fun BehaviourContext.setupBotPlugin(koin: Koin) {
         val config = koin.get<Config>()
 
@@ -238,6 +238,8 @@ class WelcomePlugin : Plugin {
             initialFilter = {
                 it.chat is GroupChat
             },
+            // The prompt is private. Its chat and message ID are checked in handleWelcomeCommand.
+            subcontextUpdatesFilter = null,
         ) {
             it.ifCommonGroupContentMessage { groupMessage ->
                 launch {

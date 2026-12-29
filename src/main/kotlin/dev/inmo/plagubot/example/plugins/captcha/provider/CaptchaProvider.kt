@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -631,7 +631,7 @@ sealed interface CaptchaProvider {
             /** Saved for cleanup only after the prompt has been delivered. */
             private var sentMessage: AccessibleMessage? = null
 
-            /** Waits for the correct answer or an administrator override while attempts remain. */
+            /** Accepts a correct answer or an administrator override and fails on the final wrong answer. */
             override suspend fun BehaviourContext.doCaptcha(): Boolean? {
                 val callbackData = ExpressionBuilder.createExpression(
                     max = maxPerNumber,
@@ -683,10 +683,9 @@ sealed interface CaptchaProvider {
                 var leftAttempts = attempts
                 return waitMessageDataCallbackQuery().filter {
                     it.message.sameMessage(other = sentMessage)
-                }.takeWhile {
-                    leftAttempts > 0
-                }.filter { query ->
+                }.mapNotNull { query ->
                     when {
+                        leftAttempts <= 0 -> false
                         !reactOnJoinRequest && adminsApi?.isAdmin(
                             chatId = sentMessage.chat.id,
                             userId = query.user.id,
@@ -705,25 +704,24 @@ sealed interface CaptchaProvider {
                                     text = "It is not for you :)",
                                 )
                             }
-                            false
+                            null
                         }
-                        query.data == correctAnswer -> {
-                            true
-                        }
+                        query.data == correctAnswer -> true
                         else -> {
                             leftAttempts--
-                            if (leftAttempts > 0) {
-                                runCatchingLogging {
-                                    answer(
-                                        callbackQuery = query,
-                                        text = leftRetriesText + leftAttempts,
-                                    )
-                                }
+                            if (leftAttempts == 0) {
+                                return@mapNotNull false
                             }
-                            false
+                            runCatchingLogging {
+                                answer(
+                                    callbackQuery = query,
+                                    text = leftRetriesText + leftAttempts,
+                                )
+                            }
+                            null
                         }
                     }
-                }.firstOrNull() != null
+                }.firstOrNull() ?: false
             }
 
             /** Removes the challenge keyboard and prompt if they were sent. */
