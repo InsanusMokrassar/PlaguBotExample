@@ -2,6 +2,10 @@
 
 ## 0.8.0
 
+- Move bans, captcha and welcome into the bot. In existing configurations, change the package prefix
+  for these three plugins from `dev.inmo.plagubot.plugins` to `dev.inmo.plagubot.example.plugins`
+  as shown in [config.json](./config.json). Existing database settings remain compatible.
+
 ## 0.7.0
 
 - Update Kotlin plugins and standard library: `2.4.21` -> `2.5.0`.

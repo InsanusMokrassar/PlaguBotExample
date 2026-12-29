@@ -5,9 +5,9 @@
     "dev.inmo.plagubot.example.CustomPlugin",
     "dev.inmo.plagubot.plugins.inline.buttons.InlineButtonsPlugin",
     "dev.inmo.plagubot.plugins.commands.CommandsPlugin",
-    "dev.inmo.plagubot.plugins.bans.BanPlugin",
-    "dev.inmo.plagubot.plugins.captcha.CaptchaBotPlugin",
-    "dev.inmo.plagubot.plugins.welcome.WelcomePlugin"
+    "dev.inmo.plagubot.example.plugins.bans.BanPlugin",
+    "dev.inmo.plagubot.example.plugins.captcha.CaptchaBotPlugin",
+    "dev.inmo.plagubot.example.plugins.welcome.WelcomePlugin"
   ],
   "flushUpdates": true,
   "clearCommands": true,
